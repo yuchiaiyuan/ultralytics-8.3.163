@@ -235,8 +235,8 @@ if __name__ == "__main__":
             data = get_vin()
             if not data:
                 logger.error("VIN码获取失败")
-                new_product_flag = False
-                new_product_num = 0
+                #new_product_flag = False
+                #new_product_num = 0
                 vin = "_未知VIN_"
             else:
                 vin = data["data"][0]["vin"]
@@ -261,9 +261,9 @@ if __name__ == "__main__":
                     try_count += 1
                     new_product_num = 0
                     logger.warning(f"{vin}产品检测不合格，开始第{try_count}次重检（最大3次）")
-
                 # 飞书预警消息
                 if try_count == 3 and result_status == "NG":
+                    try_count += 1
                     feishu_send.main(save_full_path, vin)
 
         # 显示带标注的帧
