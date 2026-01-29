@@ -61,6 +61,7 @@ none_product_flag = False  # 无产品/产品取走标识
 new_product_num = 0  # 新产品计数
 new_product_flag = False  # 新产品标识
 try_count = 0  # 检测不合格重试检测次数
+task_id = 0
 
 # 📌 保存功能配置（保持原配置不变）
 SAVE_FRAMES = True  # 保存开关：True=开启保存，False=关闭保存
@@ -205,8 +206,10 @@ if __name__ == "__main__":
         if in_area_result["paomian1"] == 0 and in_area_result["3M"] == 0:
             none_product_num += 1
             new_product_num = 0
-            try_count = 0
+
             if none_product_num == 3:
+                task_id += 1
+                try_count = 0
                 none_product_flag = True
                 new_product_flag = False
                 logger.info("-"*20 + " 检测到产品被取走 " + "-"*20)
@@ -231,45 +234,37 @@ if __name__ == "__main__":
             # 获取VIN码，失败则跳过保存
             data = get_vin()
             if not data:
-                logger.error("VIN码获取失败，跳过图片保存")
+                logger.error("VIN码获取失败")
                 new_product_flag = False
                 new_product_num = 0
                 vin = "_未知VIN_"
             else:
                 vin = data["data"][0]["vin"]
 
-            # 不合格重检逻辑
-            if result_status == "NG" and try_count < 3:
-                new_product_num = 0
-                try_count += 1
-                logger.warning(f"{vin}产品检测不合格，开始第{try_count}次重检（最大3次）")
-                #cv2.imshow('Ultralytics', frame)
-                #time.sleep(1)
-               # continue
 
             # 生成保存路径和文件名
             if SAVE_FRAMES:
-                save_filename = f'{vin}_{result_status}_{datetime.datetime.now().strftime("%Y%m%d %H%M%S")}.jpg'
+                save_filename = f'{task_id}-{vin}_{result_status}_{datetime.datetime.now().strftime("%Y%m%d_%H%M%S")}.jpg'
                 save_path = f'{SAVE_PATH}\\{datetime.datetime.now().strftime("%Y-%m-%d")}'
                 ensure_directory_exists_os(save_path)
                 save_full_path = os.path.join(save_path, save_filename)
 
                 # 保存图片
                 save_success = cv2.imwrite(save_full_path, frame)
-
-                # 飞书预警消息
-                if try_count == 3:
-                    feishu_send.main(save_full_path,vin)
-
                 if save_success:
                     logger.info(f"{vin}检测结果图片保存成功：{save_full_path}，结果：{result_status}，3M数量：{_3m_}，泡棉数量：{_pm_}")
                 else:
                     logger.error(f"{vin}检测结果图片保存失败：{save_full_path}（请检查路径权限/磁盘空间）")
 
-            # 重置标识，避免重复处理
-            #new_product_flag = False
-           # new_product_num = 0
-            #try_count = 0
+                # 不合格重检逻辑
+                if result_status == "NG" and try_count < 3:
+                    try_count += 1
+                    new_product_num = 0
+                    logger.warning(f"{vin}产品检测不合格，开始第{try_count}次重检（最大3次）")
+
+                # 飞书预警消息
+                if try_count == 3 and result_status == "NG":
+                    feishu_send.main(save_full_path, vin)
 
         # 显示带标注的帧
         cv2.imshow('Ultralytics', frame)
