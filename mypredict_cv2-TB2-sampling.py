@@ -53,7 +53,7 @@ MODEL_PATH = r"best-you.pt"
 RTSP_URL = "rtsp://admin:7LIwsHkAu$@10.227.157.82:554/Streaming/Channels/101"
 # RTSP_URL = r"C:\deeplearning\make_dataset\video\TB2-04L.mp4"
 WINDOW_SIZE = (1280, 720)
-CONF_THRESH = 0.4
+CONF_THRESH = 0.6# 0.4
 TARGET_AREA = (1000, 800, 2600, 1200)  # 按你的需求调整区域坐标
 
 none_product_num = 0  # 无产品/产品取走计数
@@ -203,16 +203,16 @@ if __name__ == "__main__":
         logger.info(f"【目标区域检测结果】3M：{in_area_result['3M']}，泡棉1：{in_area_result['paomian1']}")
 
         # 产品状态判断
+        logger.info(f"计算状态，无件:{none_product_flag} - {none_product_num} 次，新品：{new_product_flag} - {new_product_num}次，重试：{try_count} 次")
         if in_area_result["paomian1"] == 0 and in_area_result["3M"] == 0:
             none_product_num += 1
             new_product_num = 0
-
             if none_product_num == 3:
                 task_id += 1
                 try_count = 0
                 none_product_flag = True
                 new_product_flag = False
-                logger.info("-"*20 + " 检测到产品被取走 " + "-"*20)
+                logger.info("-"*30 + " 检测到产品被取走 " + "-"*30)
             else:
                 none_product_flag = False
         else:
@@ -221,7 +221,8 @@ if __name__ == "__main__":
             if new_product_num == 3:
                 new_product_flag = True
                 none_product_flag = False
-                logger.info("="*20 + " 检测到新产品，开始校验结果 " + "="*20)
+                if try_count == 0:
+                    logger.info("="*30 + " 检测到新产品，开始校验结果 " + "="*30)
             else:
                 new_product_flag = False
 
@@ -260,7 +261,7 @@ if __name__ == "__main__":
                 if result_status == "NG" and try_count < 3:
                     try_count += 1
                     new_product_num = 0
-                    logger.warning(f"{vin}产品检测不合格，开始第{try_count}次重检（最大3次）")
+                    logger.warning(f"__________{vin}产品检测不合格，开始第{try_count}次重检（最大3次）__________")
                 # 飞书预警消息
                 if try_count == 3 and result_status == "NG":
                     try_count += 1
