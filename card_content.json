@@ -1,0 +1,121 @@
+{
+  "config": {
+    "wide_screen_mode": true,
+    "enable_forward": true
+  },
+  "header": {
+    "title": {
+      "tag": "plain_text",
+      "content": "检测结果"
+    },
+    "template": "red"
+  },
+  "elements": [
+    {
+      "tag": "img",
+      "img_key": "img_v3_02uc_628b75e5-41ca-43d3-bca0-cd219c4e6b7g",
+      "alt": {
+        "tag": "plain_text",
+        "content": "检测图片"
+      },
+      "mode": "fit_horizontal",
+      "preview": true
+    },
+    {
+      "tag": "div",
+      "text": {
+        "tag": "lark_md",
+        "content": "**状态**: 待处理"
+      }
+    },
+    {
+      "tag": "action",
+      "actions": [
+        {
+          "tag": "button",
+          "text": {
+            "tag": "plain_text",
+            "content": "误检测"
+          },
+          "type": "primary",
+          "value": "{\"action\": \"false_alarm\", \"image_key\": \"img_v3_02uc_628b75e5-41ca-43d3-bca0-cd219c4e6b7g\"}",
+          "url": "https://1395323583-6i0li1xfed.ap-guangzhou.tencentscf.com",
+          "confirm": {
+            "title": {
+              "tag": "plain_text",
+              "content": "添加备注"
+            },
+            "text": {
+              "tag": "plain_text",
+              "content": "请填写误检测原因:"
+            },
+            "confirm": {
+              "tag": "plain_text",
+              "content": "确认"
+            },
+            "cancel": {
+              "tag": "plain_text",
+              "content": "取消"
+            },
+            "form": {
+              "tag": "form",
+              "elements": [
+                {
+                  "tag": "textarea",
+                  "name": "note",
+                  "required": true,
+                  "placeholder": {
+                    "tag": "plain_text",
+                    "content": "备注内容..."
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "tag": "button",
+          "text": {
+            "tag": "plain_text",
+            "content": "质量问题"
+          },
+          "type": "danger",
+          "value": "{\"action\": \"quality_issue\", \"image_key\": \"img_v3_02uc_628b75e5-41ca-43d3-bca0-cd219c4e6b7g\"}",
+          "url": "https://1395323583-6i0li1xfed.ap-guangzhou.tencentscf.com",
+          "confirm": {
+            "title": {
+              "tag": "plain_text",
+              "content": "添加备注"
+            },
+            "text": {
+              "tag": "plain_text",
+              "content": "请填写质量问题描述:"
+            },
+            "confirm": {
+              "tag": "plain_text",
+              "content": "确认"
+            },
+            "cancel": {
+              "tag": "plain_text",
+              "content": "取消"
+            },
+            "form": {
+              "tag": "form",
+              "elements": [
+                {
+                  "tag": "textarea",
+                  "name": "note",
+                  "required": true,
+                  "placeholder": {
+                    "tag": "plain_text",
+                    "content": "备注内容..."
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
