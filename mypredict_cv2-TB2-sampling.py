@@ -53,7 +53,7 @@ MODEL_PATH = r"best-you.pt"
 RTSP_URL = "rtsp://admin:7LIwsHkAu$@10.227.157.82:554/Streaming/Channels/101"
 # RTSP_URL = r"C:\deeplearning\make_dataset\video\TB2-04L.mp4"
 WINDOW_SIZE = (1280, 720)
-CONF_THRESH = 0.3
+CONF_THRESH = 0.4
 TARGET_AREA = (1000, 800, 2600, 1200)  # 按你的需求调整区域坐标
 
 none_product_num = 0  # 无产品/产品取走计数
@@ -130,7 +130,7 @@ def get_vin():
 # ===================== 程序主逻辑（📌 替换所有print为日志）=====================
 if __name__ == "__main__":
     # 初始化日志后，打印程序启动信息
-    logger.info("="*50 + " YOLO检测程序启动 " + "="*50)
+    logger.info("="*20 + " YOLO检测程序启动 " + "="*20)
     logger.info(f"模型路径：{MODEL_PATH}")
     logger.info(f"RTSP流地址：{RTSP_URL}")
     logger.info(f"目标检测区域：{TARGET_AREA}")

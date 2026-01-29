@@ -3,6 +3,7 @@ import json
 import os
 import sys
 import logging
+from logging.handlers import RotatingFileHandler  # 📌 新增：导入轮转文件处理器
 import uuid
 from datetime import datetime
 from typing import Optional, Dict, List, Any
