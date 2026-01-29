@@ -20,13 +20,45 @@ STATE_CONFIG: Dict[str, Dict[str, str]] = {
 }
 # =================================================================================
 
-# 日志配置
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(filename)s:%(lineno)d - %(message)s',
-    handlers=[logging.StreamHandler(sys.stdout), logging.FileHandler('feishu_defect_alert.log', encoding='utf-8')]
-)
-logger = logging.getLogger('FeishuDefectAlert')
+def setup_rotating_logger():
+    """
+    配置回转日志：单文件最大10M，保留最近10个日志文件，同时控制台输出日志
+    日志文件：当前目录下 yolo_detection.log（自动生成，轮转后为yolo_detection.log.1、.2...）
+    """
+    # 1. 获取日志器，设置全局日志级别（INFO：记录关键信息，DEBUG/ERROR按需调整）
+    logger = logging.getLogger()
+    logger.setLevel(logging.INFO)
+    logger.handlers.clear()  # 清除默认处理器，避免重复打印
+
+    # 2. 配置轮转文件处理器：10M/个，保留最近10个
+    log_file = "feishu.log"  # 日志主文件名
+    max_bytes = 10 * 1024 * 1024    # 单文件最大大小：10M（字节转换）
+    backup_count = 10               # 保留最近10个日志文件
+    file_handler = RotatingFileHandler(
+        filename=log_file,
+        maxBytes=max_bytes,
+        backupCount=backup_count,
+        encoding="utf-8"  # 支持中文日志，避免乱码
+    )
+
+    # 3. 配置控制台处理器（同时在控制台打印日志，方便调试）
+    console_handler = logging.StreamHandler()
+
+    # 4. 配置日志格式：[时间] [日志级别] [模块:行号] 日志内容（便于问题排查）
+    log_format = logging.Formatter(
+        "%(asctime)s - %(levelname)s - %(filename)s:%(lineno)d - %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S"  # 时间格式，清晰易读
+    )
+    file_handler.setFormatter(log_format)
+    console_handler.setFormatter(log_format)
+
+    # 5. 将处理器添加到日志器
+    logger.addHandler(file_handler)
+    logger.addHandler(console_handler)
+    return logger
+
+# 初始化日志器（全局可用）
+logger = setup_rotating_logger()
 
 
 def get_tenant_access_token() -> Optional[str]:
@@ -147,7 +179,8 @@ def create_card_content(image_key: str,vin:str="未知VIN", state: str = "pendin
                         "action": "false_alarm",
                         "image_key": image_key,
                         "request_uuid": request_uuid,  # 传递唯一ID给云端
-                        "note": "系统自动处理"
+                        "note": "系统自动处理",
+                        "vin": vin
                     }
                 },
                 # 缺陷确认按钮
@@ -160,7 +193,8 @@ def create_card_content(image_key: str,vin:str="未知VIN", state: str = "pendin
                         "action": "quality_issue",
                         "image_key": image_key,
                         "request_uuid": request_uuid,  # 传递唯一ID给云端
-                        "note": "系统自动处理"
+                        "note": "系统自动处理",
+                        "vin": vin
                     }
                 }
             ],

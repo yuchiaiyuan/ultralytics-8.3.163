@@ -258,7 +258,7 @@ if __name__ == "__main__":
                 save_success = cv2.imwrite(save_full_path, frame)
 
                 # 飞书预警消息
-                if 1:#try_count == 3:
+                if try_count == 3:
                     feishu_send.main(save_full_path,vin)
 
                 if save_success:
