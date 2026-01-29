@@ -6,7 +6,7 @@ import logging  # 📌 新增：导入日志模块
 from logging.handlers import RotatingFileHandler  # 📌 新增：导入轮转文件处理器
 from ultralytics import YOLO
 import cv2
-
+import feishu_send
 # ===================== 第一步：配置回转日志（核心新增）=====================
 def setup_rotating_logger():
     """
@@ -256,6 +256,11 @@ if __name__ == "__main__":
 
                 # 保存图片
                 save_success = cv2.imwrite(save_full_path, frame)
+
+                # 飞书预警消息
+                if 1:#try_count == 3:
+                    feishu_send.main(save_full_path,vin)
+
                 if save_success:
                     logger.info(f"{vin}检测结果图片保存成功：{save_full_path}，结果：{result_status}，3M数量：{_3m_}，泡棉数量：{_pm_}")
                 else:
