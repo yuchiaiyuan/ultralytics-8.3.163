@@ -1,5 +1,5 @@
 import datetime
-import os
+import os,json
 import time
 import requests
 import logging  # 📌 新增：导入日志模块
@@ -52,9 +52,45 @@ logger = setup_rotating_logger()
 MODEL_PATH = r"best-you.pt"
 RTSP_URL = "rtsp://admin:7LIwsHkAu$@10.227.157.82:554/Streaming/Channels/101"
 # RTSP_URL = r"C:\deeplearning\make_dataset\video\TB2-04L.mp4"
-WINDOW_SIZE = (1280, 720)
-CONF_THRESH = 0.6# 0.4
-TARGET_AREA = (1000, 800, 2600, 1200)  # 按你的需求调整区域坐标
+
+
+# 默认配置值
+DEFAULT_CONFIG = {
+    "WINDOW_SIZE": [1280, 720],
+    "CONF_THRESH": 0.4,
+    "TARGET_AREA": [1000, 800, 2600, 1200],
+    "STATION_SYMBOL": "AS3ATB202"
+}
+
+# 配置文件路径
+CONFIG_FILE = "config.json"
+
+def load_config():
+    """从JSON文件加载配置，失败则返回默认配置"""
+    if not os.path.exists(CONFIG_FILE):
+        logger.error(f"⚠️ 配置文件 '{CONFIG_FILE}' 不存在，使用默认配置")
+        return DEFAULT_CONFIG
+
+    try:
+        with open(CONFIG_FILE, 'r') as f:
+            config = json.load(f)
+            logger.info(f"✅ 成功加载配置文件: {CONFIG_FILE}")
+            return config
+    except Exception as e:
+        logger.error(f"❌ 配置文件加载失败: {str(e)}，使用默认配置")
+        return DEFAULT_CONFIG
+
+# 加载配置
+config = load_config()
+# 提取配置值（带默认值回退）
+WINDOW_SIZE = tuple(config.get("WINDOW_SIZE", DEFAULT_CONFIG["WINDOW_SIZE"]))
+CONF_THRESH = config.get("CONF_THRESH", DEFAULT_CONFIG["CONF_THRESH"])
+TARGET_AREA = tuple(config.get("TARGET_AREA", DEFAULT_CONFIG["TARGET_AREA"]))
+STATION_SYMBOL = config.get("STATION_SYMBOL", DEFAULT_CONFIG["STATION_SYMBOL"])
+# 打印当前配置（可选）
+logger.info(f"当前配置: WINDOW_SIZE={WINDOW_SIZE}, CONF_THRESH={CONF_THRESH}, TARGET_AREA={TARGET_AREA} , STATION_SYMBOL={STATION_SYMBOL}")
+
+
 
 none_product_num = 0  # 无产品/产品取走计数
 none_product_flag = False  # 无产品/产品取走标识
@@ -62,6 +98,7 @@ new_product_num = 0  # 新产品计数
 new_product_flag = False  # 新产品标识
 try_count = 0  # 检测不合格重试检测次数
 task_id = 0
+result_status = "None"
 
 # 📌 保存功能配置（保持原配置不变）
 SAVE_FRAMES = True  # 保存开关：True=开启保存，False=关闭保存
@@ -107,7 +144,7 @@ def get_vin():
         "requestUser": "AS2ATB2-AI",
         "workshop": "AS3",
         "lineSymbol": "AS3ATB2",
-        "stationSymbol": "AS3ATB202"
+        "stationSymbol": STATION_SYMBOL
     }
     try:
         response = requests.get(url=url, params=params, timeout=10)
@@ -178,12 +215,15 @@ if __name__ == "__main__":
     # 逐帧检测
     for result in detection_generator:
         frame = result.orig_img
+        frame_back = frame.copy()
+
         # 绘制目标区域
         cv2.rectangle(frame, (area_x1, area_y1), (area_x2, area_y2), (0, 0, 255), 2)
         cv2.putText(frame, "Target Area", (area_x1, area_y1 - 10),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
 
         in_area_result = {"3M": 0, "paomian1": 0}
+
         # 遍历检测结果
         if len(result.boxes) > 0:
             for box, score, cls in zip(result.boxes.xyxy, result.boxes.conf, result.boxes.cls):
@@ -202,8 +242,13 @@ if __name__ == "__main__":
         # 记录目标区域内检测结果
         logger.info(f"【目标区域检测结果】3M：{in_area_result['3M']}，泡棉1：{in_area_result['paomian1']}")
 
+        # 添加检测结果备注
+        desc_text = f"{task_id} | Result[{result_status}] | 3M[{in_area_result['3M']}] | PM[{in_area_result['paomian1']}]"
+        cv2.putText(frame, desc_text, (200, 2000),
+                    cv2.FONT_HERSHEY_SIMPLEX, 2, (0, 255, 0), 5)
+
         # 产品状态判断
-        logger.info(f"计算状态，无件:{none_product_flag} - {none_product_num} 次，新品：{new_product_flag} - {new_product_num}次，重试：{try_count} 次")
+        logger.info(f"计算周期({task_id})，无件:{none_product_flag} - {none_product_num} 次，新品：{new_product_flag} - {new_product_num}次，重试：{try_count} 次")
         if in_area_result["paomian1"] == 0 and in_area_result["3M"] == 0:
             none_product_num += 1
             new_product_num = 0
@@ -212,6 +257,7 @@ if __name__ == "__main__":
                 try_count = 0
                 none_product_flag = True
                 new_product_flag = False
+                result_status = "None"
                 logger.info("-"*30 + " 检测到产品被取走 " + "-"*30)
             else:
                 none_product_flag = False
@@ -252,6 +298,26 @@ if __name__ == "__main__":
 
                 # 保存图片
                 save_success = cv2.imwrite(save_full_path, frame)
+
+                '''
+                #为游老师截取图片
+                paths =  f'C:\\deeplearning\\TB2\\origin\\{datetime.datetime.now().strftime("%Y%m%d_%H%M%S")}.jpg'
+                cv2.imwrite(paths, frame_back)
+
+                # 调整对比度参数 (1.0 为原始, >1 增强, <1 减弱)
+                contrast_factor = 2  # 增强对比度
+                adjusted = cv2.convertScaleAbs(frame_back, alpha=contrast_factor, beta= -240)
+                paths = f'C:\\deeplearning\\TB2\\t1\\{datetime.datetime.now().strftime("%Y%m%d_%H%M%S")}.jpg'
+                cv2.imwrite(paths, adjusted)
+
+                # 调整对比度参数 (1.0 为原始, >1 增强, <1 减弱)
+                contrast_factor = 2  # 增强对比度
+                adjusted = cv2.convertScaleAbs(frame_back, alpha=contrast_factor, beta=-255)
+                paths = f'C:\\deeplearning\\TB2\\t2\\{datetime.datetime.now().strftime("%Y%m%d_%H%M%S")}.jpg'
+                cv2.imwrite(paths, adjusted)
+                '''
+
+
                 if save_success:
                     logger.info(f"{vin}检测结果图片保存成功：{save_full_path}，结果：{result_status}，3M数量：{_3m_}，泡棉数量：{_pm_}")
                 else:
@@ -262,10 +328,14 @@ if __name__ == "__main__":
                     try_count += 1
                     new_product_num = 0
                     logger.warning(f"__________{vin}产品检测不合格，开始第{try_count}次重检（最大3次）__________")
+
+                # 保存首次检测图片路径，防止后两次检测时产品被取走，推不带产品图片消息
+                if try_count == 1 and result_status == "NG":
+                    first_img_path = save_full_path
                 # 飞书预警消息
                 if try_count == 3 and result_status == "NG":
                     try_count += 1
-                    feishu_send.main(save_full_path, vin)
+                    feishu_send.main(first_img_path or save_full_path, vin)
 
         # 显示带标注的帧
         cv2.imshow('Ultralytics', frame)
