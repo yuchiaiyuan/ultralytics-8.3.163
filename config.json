@@ -2,5 +2,16 @@
     "WINDOW_SIZE": [1280, 720],
     "TARGET_AREA": [1000, 800, 2600, 1200],
     "CONF_THRESH": 0.4,
-    "stationSymbol": "AS3ATB202"
+    "stationSymbol": "AS3ATB202",
+    "IP": "10.227.157.82",
+    "MODEL_NAME": "best-you.pt",
+    "FEATURES": 2,
+    "FEATURE1_NAME": "3M",
+    "FEATURE1_NUM": 2,
+    "FEATURE2_NAME": "paomian1",
+    "FEATURE2_NUM": 12,
+    "FEATURE3_NAME": "label3",
+    "FEATURE3_NUM": 0,
+    "CHAT_ID":"oc_356ff72e0bac59c231c26731177322fa",
+    "TITLE":"【泡棉检测可疑缺陷预警】"
 }

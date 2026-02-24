@@ -49,17 +49,26 @@ def setup_rotating_logger():
 logger = setup_rotating_logger()
 
 # ===================== 核心可配置参数（保持原配置不变）=====================
-MODEL_PATH = r"best-you.pt"
-RTSP_URL = "rtsp://admin:7LIwsHkAu$@10.227.157.82:554/Streaming/Channels/101"
-# RTSP_URL = r"C:\deeplearning\make_dataset\video\TB2-04L.mp4"
-
 
 # 默认配置值
 DEFAULT_CONFIG = {
     "WINDOW_SIZE": [1280, 720],
-    "CONF_THRESH": 0.4,
     "TARGET_AREA": [1000, 800, 2600, 1200],
-    "STATION_SYMBOL": "AS3ATB202"
+    "CONF_THRESH": 0.4,
+    "stationSymbol": "AS3ATB202",
+    "IP": "10.227.157.82",
+    "MODEL_NAME": "best-you.pt",
+    "FEATURES": 1,
+    "FEATURE1_NAME": "label1",
+    "FEATURE1_NUM": 1,
+    "FEATURE2_NAME": "label2",
+    "FEATURE2_NUM": 1,
+    "FEATURE3_NAME": "label3",
+    "FEATURE3_NUM": 1,
+    "CHAT_ID":"oc_a65ff23a19a97e7846560c5e18ce9fe3",
+    "TITLE":"【未定义标题】"
+
+
 }
 
 # 配置文件路径
@@ -72,7 +81,7 @@ def load_config():
         return DEFAULT_CONFIG
 
     try:
-        with open(CONFIG_FILE, 'r') as f:
+        with open(CONFIG_FILE, 'r',encoding='utf-8') as f:
             config = json.load(f)
             logger.info(f"✅ 成功加载配置文件: {CONFIG_FILE}")
             return config
@@ -86,9 +95,24 @@ config = load_config()
 WINDOW_SIZE = tuple(config.get("WINDOW_SIZE", DEFAULT_CONFIG["WINDOW_SIZE"]))
 CONF_THRESH = config.get("CONF_THRESH", DEFAULT_CONFIG["CONF_THRESH"])
 TARGET_AREA = tuple(config.get("TARGET_AREA", DEFAULT_CONFIG["TARGET_AREA"]))
-STATION_SYMBOL = config.get("STATION_SYMBOL", DEFAULT_CONFIG["STATION_SYMBOL"])
+STATION_SYMBOL = config.get("stationSymbol", DEFAULT_CONFIG["stationSymbol"])
+MODEL_PATH = config.get("MODEL_NAME", DEFAULT_CONFIG["MODEL_NAME"])
+RTSP_URL = f'rtsp://admin:7LIwsHkAu$@{config.get("IP", DEFAULT_CONFIG["IP"])}:554/Streaming/Channels/101'
+FEATURES = config.get("FEATURES", DEFAULT_CONFIG["FEATURES"])
+FEATURE1_NAME = config.get("FEATURE1_NAME", DEFAULT_CONFIG["FEATURE1_NAME"])
+FEATURE1_NUM = config.get("FEATURE1_NUM", DEFAULT_CONFIG["FEATURE1_NUM"])
+FEATURE2_NAME = config.get("FEATURE2_NAME", DEFAULT_CONFIG["FEATURE2_NAME"])
+FEATURE2_NUM = config.get("FEATURE2_NUM", DEFAULT_CONFIG["FEATURE2_NUM"])
+FEATURE3_NAME = config.get("FEATURE3_NAME", DEFAULT_CONFIG["FEATURE3_NAME"])
+FEATURE3_NUM = config.get("FEATURE3_NUM", DEFAULT_CONFIG["FEATURE3_NUM"])
+CHAT_ID = config.get("CHAT_ID", DEFAULT_CONFIG["CHAT_ID"])
+TITLE = config.get("TITLE", DEFAULT_CONFIG["TITLE"])
+
 # 打印当前配置（可选）
-logger.info(f"当前配置: WINDOW_SIZE={WINDOW_SIZE}, CONF_THRESH={CONF_THRESH}, TARGET_AREA={TARGET_AREA} , STATION_SYMBOL={STATION_SYMBOL}")
+logger.info(f"当前配置: WINDOW_SIZE={WINDOW_SIZE}, CONF_THRESH={CONF_THRESH}, TARGET_AREA={TARGET_AREA} , STATION_SYMBOL={STATION_SYMBOL}, \
+            MODEL_PATH={MODEL_PATH},RTSP_URL={RTSP_URL},FEATURES = {FEATURES},FEATURE1_NAME = {FEATURE1_NAME},FEATURE1_NUM = {FEATURE1_NUM},\
+            FEATURE2_NAME = {FEATURE2_NAME},FEATURE2_NUM = {FEATURE2_NUM},FEATURE3_NAME = {FEATURE3_NAME},FEATURE3_NUM = {FEATURE3_NUM}\
+            CHAT_ID={CHAT_ID},TITLE={TITLE}")
 
 
 
@@ -102,7 +126,7 @@ result_status = "None"
 
 # 📌 保存功能配置（保持原配置不变）
 SAVE_FRAMES = True  # 保存开关：True=开启保存，False=关闭保存
-SAVE_PATH = r"Image\TB2"  # 保存根路径（自动创建，支持绝对/相对路径）
+SAVE_PATH = r"Image"  # 保存根路径（自动创建，支持绝对/相对路径）
 SAVE_ONLY_TARGET = True  # 仅保存「含区域内目标」的帧（True=节省空间，False=逐帧保存所有帧）
 SAVE_FILENAME_TYPE = "time+frame"  # 文件名格式：time+frame=时间戳+帧计数，time=仅时间戳，frame=仅帧计数
 
@@ -222,7 +246,7 @@ if __name__ == "__main__":
         cv2.putText(frame, "Target Area", (area_x1, area_y1 - 10),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
 
-        in_area_result = {"3M": 0, "paomian1": 0}
+        in_area_result = {FEATURE1_NAME: 0, FEATURE2_NAME: 0, FEATURE3_NAME: 0}
 
         # 遍历检测结果
         if len(result.boxes) > 0:
@@ -240,19 +264,19 @@ if __name__ == "__main__":
                     draw_box_and_label(frame, box, label, color=(255, 0, 0))
 
         # 记录目标区域内检测结果
-        logger.info(f"【目标区域检测结果】3M：{in_area_result['3M']}，泡棉1：{in_area_result['paomian1']}")
+        logger.info(f"【目标区域检测结果】{FEATURE1_NAME}：{in_area_result[FEATURE1_NAME]}，{FEATURE2_NAME}：{in_area_result[FEATURE2_NAME]}，{FEATURE3_NAME}：{in_area_result[FEATURE3_NAME]}")
 
         # 添加检测结果备注
-        desc_text = f"{task_id} | Result[{result_status}] | 3M[{in_area_result['3M']}] | PM[{in_area_result['paomian1']}]"
+        desc_text = f"{task_id} | Result[{result_status}] | {FEATURE1_NAME}[{in_area_result[FEATURE1_NAME]}] | {FEATURE2_NAME}[{in_area_result[FEATURE2_NAME]}] | {FEATURE3_NAME}[{in_area_result[FEATURE3_NAME]}]"
         cv2.putText(frame, desc_text, (200, 2000),
                     cv2.FONT_HERSHEY_SIMPLEX, 2, (0, 255, 0), 5)
 
         # 产品状态判断
         logger.info(f"计算周期({task_id})，无件:{none_product_flag} - {none_product_num} 次，新品：{new_product_flag} - {new_product_num}次，重试：{try_count} 次")
-        if in_area_result["paomian1"] == 0 and in_area_result["3M"] == 0:
+        if in_area_result[FEATURE1_NAME] == 0 and in_area_result[FEATURE2_NAME] == 0 and in_area_result[FEATURE3_NAME] == 0:
             none_product_num += 1
             new_product_num = 0
-            if none_product_num == 3:
+            if none_product_num == 1: #次数过多会导致无法识别新产品
                 task_id += 1
                 try_count = 0
                 none_product_flag = True
@@ -274,9 +298,15 @@ if __name__ == "__main__":
 
         # 新产品检测逻辑
         if new_product_flag:
-            _3m_ = in_area_result["3M"]
-            _pm_ = in_area_result["paomian1"]
-            result_status = "OK" if _3m_ == 2 and _pm_ >= 12 else "NG"
+            _feature1_ = in_area_result[FEATURE1_NAME]
+            _feature2_ = in_area_result[FEATURE2_NAME]
+            _feature3_ = in_area_result[FEATURE3_NAME]
+            if FEATURES == 1:
+                result_status = "OK" if _feature1_ >= FEATURE1_NUM else "NG"
+            elif FEATURES == 2:
+                result_status = "OK" if _feature1_  >= FEATURE1_NUM and  _feature2_  >= FEATURE2_NUM else "NG"
+            elif FEATURES == 3:
+                result_status = "OK" if _feature1_  >= FEATURE1_NUM and  _feature2_  >= FEATURE2_NUM and  _feature3_  >= FEATURE3_NUM else "NG"
 
             # 获取VIN码，失败则跳过保存
             data = get_vin()
@@ -319,7 +349,7 @@ if __name__ == "__main__":
 
 
                 if save_success:
-                    logger.info(f"{vin}检测结果图片保存成功：{save_full_path}，结果：{result_status}，3M数量：{_3m_}，泡棉数量：{_pm_}")
+                    logger.info(f"{vin}检测结果图片保存成功：{save_full_path}，结果：{result_status}，{FEATURE1_NAME}数量：{_feature1_}，{FEATURE2_NAME}数量：{_feature2_}，{FEATURE3_NAME}数量：{_feature3_}")
                 else:
                     logger.error(f"{vin}检测结果图片保存失败：{save_full_path}（请检查路径权限/磁盘空间）")
 
@@ -335,7 +365,7 @@ if __name__ == "__main__":
                 # 飞书预警消息
                 if try_count == 3 and result_status == "NG":
                     try_count += 1
-                    feishu_send.main(first_img_path or save_full_path, vin)
+                    feishu_send.main(CHAT_ID,TITLE,first_img_path or save_full_path, vin)
 
         # 显示带标注的帧
         cv2.imshow('Ultralytics', frame)

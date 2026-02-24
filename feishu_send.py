@@ -110,7 +110,7 @@ def upload_image(image_path: str, token: str) -> Optional[str]:
         return None
 
 
-def create_card_content(image_key: str,vin:str="未知VIN", state: str = "pending") -> Dict[str, Any]:
+def create_card_content(title:str, image_key: str,vin:str="未知VIN", state: str = "pending") -> Dict[str, Any]:
     """构建飞书卡片 - 新增防重复回调配置"""
     state_info = STATE_CONFIG.get(state, STATE_CONFIG["pending"])
     current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -126,7 +126,7 @@ def create_card_content(image_key: str,vin:str="未知VIN", state: str = "pendin
         },
         "callback_id": f"defect_alert_{request_uuid}",  # 唯一回调ID，云端可去重
         "header": {
-            "title": {"tag": "plain_text", "content": "【泡棉检测可疑缺陷预警】"},
+            "title": {"tag": "plain_text", "content": f"{title}"},
             "template": state_info["color"]
         },
         "elements": [
@@ -181,7 +181,8 @@ def create_card_content(image_key: str,vin:str="未知VIN", state: str = "pendin
                         "image_key": image_key,
                         "request_uuid": request_uuid,  # 传递唯一ID给云端
                         "note": "系统自动处理",
-                        "vin": vin
+                        "vin": vin,
+                        "title": title
                     }
                 },
                 # 缺陷确认按钮
@@ -195,7 +196,8 @@ def create_card_content(image_key: str,vin:str="未知VIN", state: str = "pendin
                         "image_key": image_key,
                         "request_uuid": request_uuid,  # 传递唯一ID给云端
                         "note": "系统自动处理",
-                        "vin": vin
+                        "vin": vin,
+                        "title": title
                     }
                 }
             ],
@@ -333,7 +335,7 @@ def update_message_card(message_id: str, action_type: str, user_note: str, token
         return False
 
 
-def main(image_path: Optional[str] = None, vin: Optional[str] = None):
+def main(chat_id: Optional[str] = FEISHU_CHAT_ID, title:str="【未定义标题】", image_path: Optional[str] = None, vin: Optional[str] = None):
     """主函数 - 确保只执行一次"""
     # 新增：检查是否已有运行实例，避免重复执行
     lock_file = "feishu_alert.lock"
@@ -354,8 +356,8 @@ def main(image_path: Optional[str] = None, vin: Optional[str] = None):
         if not image_key:
             logger.error("图片上传失败")
             return
-        card_content = create_card_content(image_key,vin)
-        message_id = send_message(FEISHU_CHAT_ID, card_content, token)
+        card_content = create_card_content(title,image_key,vin)
+        message_id = send_message(chat_id, card_content, token)
         if message_id:
             logger.info(f"泡棉检测预警卡片发送成功，消息ID：{message_id}")
         else:
